@@ -95,7 +95,7 @@ class SchematicBuilder:
         self.symbols_dir = Path(symbols_dir) if symbols_dir else None
         self.kicad_major = kicad_major
         self.sch = Schematic(
-            version="20231120",
+            version="20260306",
             generator="eeschema",
             uuid=str(uuid.uuid4()),
             paper=PageSettings(paperSize=paper, portrait=portrait),
@@ -481,6 +481,11 @@ class SchematicBuilder:
         )
         self.sch.to_file(str(path))
         text = path.read_text()
+
+        # KiCad 10 header: quoted generator + generator_version, current format.
+        text = text.replace("(generator eeschema)", '(generator "eeschema")', 1)
+        text = text.replace('(generator "eeschema")',
+                            '(generator "eeschema")\n  (generator_version "10.0")', 1)
 
         # (at x y) is invalid for properties and labels; KiCad wants an angle.
         text = re.sub(r"\(at (-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)",

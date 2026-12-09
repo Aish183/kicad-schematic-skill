@@ -324,6 +324,25 @@ b._pwr = 100
 b._flg = 100
 ```
 
+## 18. Use KiCad's current format version
+
+**Symptom:** KiCad opens the file with a yellow banner:
+"此文件由较旧版本的 KiCad 创建，保存文件时将转换为新版格式"
+("This file was created by an older version of KiCad").
+
+**Cause:** `(version 20231120)` is the KiCad 8 format. KiCad 10.0.8 writes
+`(version 20260306)` and `(generator_version "10.0")`.
+
+**Fix:** emit the current version, quoted generator, and generator_version:
+
+```text
+(kicad_sch (version 20260306) (generator "eeschema")
+  (generator_version "10.0")
+```
+
+The builder does this; `tests/test_builder.py::test_header_matches_kicad10`
+guards it. If KiCad changes the format again, update the header and the test.
+
 ## Regression loop
 
 Any new quirk should come with:

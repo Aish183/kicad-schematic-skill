@@ -113,6 +113,15 @@ if __name__ == "__main__":
 
 
 class HierarchyTests(unittest.TestCase):
+    def test_header_matches_kicad10(self):
+        b = SchematicBuilder(project="T")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = b.write(Path(tmp) / "T.kicad_sch")
+            text = path.read_text()
+        self.assertIn("(version 20260306)", text)
+        self.assertIn('(generator "eeschema")', text)
+        self.assertIn('(generator_version "10.0")', text)
+
     def test_sheet_has_no_angle(self):
         b = SchematicBuilder(project="T")
         b.add_sheet("Power", "Power.kicad_sch", 50, 50, 80, 40, "2")
