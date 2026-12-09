@@ -20,12 +20,14 @@ import uuid
 from pathlib import Path
 
 from kiutils.items.common import (
-    Effects, Fill, Font, Justify, Position, Property, Stroke,
+    ColorRGBA, Effects, Fill, Font, Justify, Position, Property, Stroke,
 )
 from kiutils.schematic import (
-    Connection, GlobalLabel, HierarchicalSheetInstance, Junction, LocalLabel,
-    NoConnect, PageSettings, Rectangle, Schematic, SchematicSymbol, Text,
-    TitleBlock, SymbolProjectInstance, SymbolProjectPath,
+    Connection, GlobalLabel, HierarchicalSheet, HierarchicalSheetInstance,
+    HierarchicalSheetProjectInstance, HierarchicalSheetProjectPath, Junction,
+    LocalLabel, NoConnect, PageSettings, Rectangle, Schematic,
+    SchematicSymbol, Text, TitleBlock, SymbolProjectInstance,
+    SymbolProjectPath,
 )
 from kiutils.symbol import SymbolLib
 
@@ -85,6 +87,8 @@ class SchematicBuilder:
         revision: str = "A",
         symbols_dir: str | Path | None = None,
         kicad_major: str = "10",
+        instance_path: str | None = None,
+        root: bool = True,
     ) -> None:
         self.project = project
         # Resolve lazily: geometry/label tests do not need a KiCad installation.
@@ -96,6 +100,8 @@ class SchematicBuilder:
             uuid=str(uuid.uuid4()),
             paper=PageSettings(paperSize=paper, portrait=portrait),
         )
+        self.instance_path = instance_path or f"/{self.sch.uuid}"
+        self.is_root = root
         self.sch.titleBlock = TitleBlock(
             title=title or project,
             date=date or _dt.date.today().isoformat(),
@@ -254,7 +260,7 @@ class SchematicBuilder:
             SymbolProjectInstance(
                 name=self.project,
                 paths=[SymbolProjectPath(
-                    sheetInstancePath=f"/{self.sch.uuid}",
+                    sheetInstancePath=self.instance_path,
                     reference=ref,
                     unit=1,
                 )],
@@ -418,11 +424,61 @@ class SchematicBuilder:
             uuid=str(uuid.uuid4()),
         ))
 
+    # ------------------------------------------------------- hierarchy
+    def add_sheet(
+        self,
+        name: str,
+        filename: str,
+        x: float,
+        y: float,
+        width: float,
+        height: float,
+        page: str,
+        uuid_str: str | None = None,
+    ) -> str:
+        """Add a hierarchical sheet symbol to the current (root) sheet."""
+        sheet_uuid = uuid_str or str(uuid.uuid4())
+        sheet = HierarchicalSheet(
+            position=Position(x, y),
+            width=width,
+            height=height,
+            fieldsAutoplaced=True,
+            uuid=sheet_uuid,
+            stroke=Stroke(width=0.1524, type="solid"),
+            fill=ColorRGBA(0, 0, 0, 0, precision=4),
+        )
+        sheet.sheetName = Property(
+            key="Sheetname", value=name, position=Position(x, y - 0.7116),
+            effects=Effects(
+                font=Font(height=1.27, width=1.27),
+                justify=Justify(horizontally="left", vertically="bottom"),
+            ),
+        )
+        sheet.fileName = Property(
+            key="Sheetfile", value=filename,
+            position=Position(x, y + height + 2.6246),
+            effects=Effects(
+                font=Font(height=1.27, width=1.27),
+                justify=Justify(horizontally="left", vertically="top"),
+            ),
+        )
+        sheet.instances = [HierarchicalSheetProjectInstance(
+            name=self.project,
+            paths=[HierarchicalSheetProjectPath(
+                sheetInstancePath=f"/{self.sch.uuid}", page=page,
+            )],
+        )]
+        self.sch.sheets.append(sheet)
+        return sheet_uuid
+
     # ---------------------------------------------------------------- write
     def write(self, path: str | Path) -> Path:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.sch.sheetInstances = [HierarchicalSheetInstance(instancePath="/", page="1")]
+        self.sch.sheetInstances = (
+            [HierarchicalSheetInstance(instancePath="/", page="1")]
+            if self.is_root else []
+        )
         self.sch.to_file(str(path))
         text = path.read_text()
 
@@ -434,6 +490,9 @@ class SchematicBuilder:
                       r"(no_connect (at \1)", text)
         text = re.sub(r"\(junction \(at ([^)]+?) 0\)",
                       r"(junction (at \1)", text)
+        # Hierarchical sheets use (at x y), not (at x y angle).
+        text = re.sub(r"\(sheet \(at ([^)]+?) 0\)",
+                      r"(sheet (at \1)", text)
         # KiCad 10 syntax; kiutils still emits the legacy token.
         text = text.replace("(pin_numbers hide)", "(pin_numbers (hide yes))")
         text = re.sub(r"\(pin_names \(offset ([0-9.]+)\) hide\)",
@@ -441,12 +500,13 @@ class SchematicBuilder:
         path.write_text(text)
         return path
 
-    def write_project(self, path: str | Path) -> Path:
-        """Write a minimal `.kicad_pro` whose root UUID matches the sheet."""
+    def write_project(self, path: str | Path,
+                      sheets: list[list[str]] | None = None) -> Path:
+        """Write a minimal `.kicad_pro`; `sheets` lists [uuid, name] pairs."""
         path = Path(path)
         project = {
             "meta": {"filename": path.name, "version": PROJECT_VERSION},
-            "sheets": [[self.sch.uuid, "Root"]],
+            "sheets": sheets or [[self.sch.uuid, "Root"]],
             "boards": [],
             "libraries": {
                 "pinned_footprint_libs": [],

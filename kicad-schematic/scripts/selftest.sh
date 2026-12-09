@@ -14,4 +14,11 @@ python3 "$ROOT/scripts/verify.py" \
   "$OUT/IR-Sensor.kicad_sch" \
   --expect "$ROOT/examples/ir_sensor_4ch.nets.json"
 
+echo "== hierarchy =="
+HOUT="$OUT/hierarchy"
+python3 "$ROOT/examples/hierarchy_demo.py" --out "$HOUT"
+python3 "$ROOT/scripts/verify.py" \
+  "$HOUT/HierarchyDemo.kicad_sch" \
+  --expect "$ROOT/examples/hierarchy_demo.nets.json"
+
 echo "== pass =="

@@ -110,3 +110,17 @@ class GeometryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HierarchyTests(unittest.TestCase):
+    def test_sheet_has_no_angle(self):
+        b = SchematicBuilder(project="T")
+        b.add_sheet("Power", "Power.kicad_sch", 50, 50, 80, 40, "2")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = b.write(Path(tmp) / "T.kicad_sch")
+            text = path.read_text()
+        self.assertIn("(sheet (at 50 50)", text)
+        self.assertNotIn("(sheet (at 50 50 0)", text)
+        self.assertIn('"Sheetname" "Power"', text)
+        self.assertIn('"Sheetfile" "Power.kicad_sch"', text)
+        self.assertIn('(page "2")', text)

@@ -291,6 +291,39 @@ guessing.
 
 ---
 
+## 17. Hierarchical sheets: `(at x y)` and child instance paths
+
+**Symptom:** a root schematic with `(sheet ...)` objects reports
+`加载原理图失败` ("failed to load"), even though each child sheet loads alone.
+
+**Cause:** kiutils writes `(sheet (at x y 0) ...)`. Hierarchical sheet symbols
+must use `(at x y)` with **no angle**, like `no_connect` / `junction`. Also,
+child symbols must use the hierarchy path:
+
+```text
+/<root-schematic-uuid>/<sheet-object-uuid>
+```
+
+and child files should **not** carry their own `(sheet_instances)` section.
+
+**Fix:**
+
+```python
+text = re.sub(r"\(sheet \(at ([^)]+?) 0\)", r"(sheet (at \1)", text)
+```
+
+In the builder: `add_sheet(...)`, `instance_path=...`, `root=False`.
+
+**Also:** every child builder starts `#PWR01` / `#FLG01` at 1. In a hierarchy
+that gives duplicate power refs across pages; the netlist exporter prints
+`原理图存在批注错误` (annotation errors) even though all real components are
+unique. Offset the counters in the second child:
+
+```python
+b._pwr = 100
+b._flg = 100
+```
+
 ## Regression loop
 
 Any new quirk should come with:

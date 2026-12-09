@@ -45,6 +45,9 @@ Read `references/format-gotchas.md` before hand-editing any `.kicad_sch`.
    triggers annotation errors and an empty netlist.
 10. **Generate, never hand-edit.** Iterate the Python builder; rerunning it
     overwrites GUI edits.
+11. **Hierarchical sheets use `(at x y)`, no angle**, and every child symbol
+    must use the path `/<root-uuid>/<sheet-uuid>`. Power symbol refs must be
+    unique across sheets too. See "Multi-page hierarchy" below.
 
 ## Prerequisites
 
@@ -112,6 +115,33 @@ as KiCad, so `b.wire([pins["1"], other])` is always correct.
 
 Never set `angle` to flip a label; it only changes the arrow.
 
+## Multi-page hierarchy
+
+One project can have a root page plus child pages. Cross-page nets can use
+global labels (no root pins needed):
+
+```python
+root = SchematicBuilder(project="Board", title="Board", paper="A3")
+s1 = root.add_sheet("Power-MCU", "Power-MCU.kicad_sch",
+                    30, 55, 160, 100, page="2")
+child = SchematicBuilder(project="Board", title="Power",
+                         instance_path=f"/{root.sch.uuid}/{s1}",
+                         root=False)
+# ... build child ...
+child.write(out / "Power-MCU.kicad_sch")
+root.write_project(out / "Board.kicad_pro", sheets=[
+    [root.sch.uuid, "Root"], [s1, "Power-MCU"],
+])
+```
+
+- Root `add_sheet` writes the sheet symbol and its page number.
+- Child builders pass `root=False` (no `sheet_instances`) and the full
+  `instance_path`.
+- Child symbols' references must be unique across the whole project; power
+  symbols (`#PWR01` …) start at 1 in each builder, so offset one child
+  (`b._pwr = 100; b._flg = 100`) to avoid the annotator warning.
+- ERC on the root recurses into all pages; export one netlist from the root.
+
 ## Workflow
 
 1. **Sketch the channel geometry** from `references/layout-rules.md`.
@@ -157,7 +187,8 @@ When you hit a new KiCad quirk:
 
 ## Limitations
 
-- One flat sheet; hierarchical sheets are out of scope for now.
+- Hierarchical sheets are supported at one level (root + children); deeper
+  nesting is untested.
 - THT footprints in the example; swap footprint strings for SMD.
 - KiCad 10 file syntax. KiCad 9 may load it but `(hide yes)`/`(pin_numbers ...)`
   details can differ.
