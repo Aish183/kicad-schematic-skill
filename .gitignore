@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+out/
+*.kicad_prl
+~*.lck
+.DS_Store
