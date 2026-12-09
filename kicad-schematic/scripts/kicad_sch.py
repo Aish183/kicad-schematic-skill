@@ -87,7 +87,8 @@ class SchematicBuilder:
         kicad_major: str = "10",
     ) -> None:
         self.project = project
-        self.symbols_dir = Path(symbols_dir) if symbols_dir else find_kicad_symbols()
+        # Resolve lazily: geometry/label tests do not need a KiCad installation.
+        self.symbols_dir = Path(symbols_dir) if symbols_dir else None
         self.kicad_major = kicad_major
         self.sch = Schematic(
             version="20231120",
@@ -112,6 +113,8 @@ class SchematicBuilder:
 
     # ------------------------------------------------------------------ libs
     def _lib(self, name: str):
+        if self.symbols_dir is None:
+            self.symbols_dir = find_kicad_symbols()
         if name not in self._libs:
             path = self.symbols_dir / f"{name}.kicad_sym"
             if not path.exists():
