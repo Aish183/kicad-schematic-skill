@@ -87,6 +87,10 @@ This turns a wall of text into a ribbon cable and makes pin order obvious.
 - A bulk 100 µF on +5V is shared by all channels; each receiver has its own
   100 nF at the ADC node.
 - Hide `#PWR`/`#FLG` references; keep the power value visible (`+5V`, `GND`).
+- Do **not** place a `PWR_FLAG` at the same coordinate as the power symbol: the
+  diamond overlaps the arrow. Offset it 5.08 mm with a short wire.
+- For a horizontal capacitor (angle 90), put reference/value at `y ± 5.08`,
+  not `±2.79`; the plates are taller than a resistor body.
 
 ## Visual QA (ERC cannot do this)
 
