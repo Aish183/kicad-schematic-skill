@@ -21,6 +21,8 @@ The skill captures the format rules and layout recipes that fixed all of that:
 - **Clean symbols**: power references and pin names/numbers hidden the way
   KiCad 10 actually stores the flags.
 - **Reproducible**: the schematic is code; regenerate instead of hand-editing.
+- **One project, multiple pages**: root sheet + child sheets, global-label
+  connections, one ERC/netlist from the root.
 
 ## Reference design
 
@@ -126,7 +128,9 @@ kicad-schematic-skill/
     │   └── layout-rules.md          # grid, pin tables, channel recipe
     └── examples/
         ├── ir_sensor_4ch.py
-        └── ir_sensor_4ch.nets.json
+        ├── ir_sensor_4ch.nets.json
+        ├── hierarchy_demo.py
+        └── hierarchy_demo.nets.json
 ```
 
 ## Contributing / continuous optimization
