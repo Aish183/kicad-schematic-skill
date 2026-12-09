@@ -195,6 +195,7 @@ class SchematicBuilder:
         on_board: bool = True,
         hide_pin_names: bool | None = None,
         hide_pin_numbers: bool | None = None,
+        mirror: str | None = None,
     ):
         """Place a symbol and return (symbol, {pin_number: (x, y)})."""
         self._check_ref(ref)
@@ -213,6 +214,7 @@ class SchematicBuilder:
             inBom=in_bom,
             onBoard=on_board,
             dnp=False,
+            mirror=mirror,
             uuid=str(uuid.uuid4()),
         )
         symbol.pins = {
@@ -245,7 +247,7 @@ class SchematicBuilder:
             ]
         else:
             symbol.properties = self._component_properties(
-                entry, x, y, angle, ref, value, footprint
+                entry, x, y, angle, ref, value, footprint, mirror
             )
 
         symbol.instances = [
@@ -259,10 +261,11 @@ class SchematicBuilder:
             )
         ]
         self.sch.schematicSymbols.append(symbol)
-        return symbol, self._pin_positions(lib_symbol, x, y, angle)
+        return symbol, self._pin_positions(lib_symbol, x, y, angle, mirror)
 
     @staticmethod
-    def _pin_positions(lib_symbol, x: float, y: float, angle: int):
+    def _pin_positions(lib_symbol, x: float, y: float, angle: int,
+                       mirror: str | None = None):
         theta = math.radians(angle)
         cos_a, sin_a = math.cos(theta), math.sin(theta)
         pins = {}
@@ -270,13 +273,21 @@ class SchematicBuilder:
             for pin in unit.pins:
                 dx = pin.position.X * cos_a - pin.position.Y * sin_a
                 dy = -(pin.position.X * sin_a + pin.position.Y * cos_a)
+                if mirror == "y":      # horizontal flip (KiCad `(mirror y)`)
+                    dx = -dx
+                elif mirror == "x":    # vertical flip
+                    dy = -dy
                 pins[str(pin.number)] = (round(x + dx, 6), round(y + dy, 6))
         return pins
 
     @staticmethod
-    def _component_properties(entry, x, y, angle, ref, value, footprint):
+    def _component_properties(entry, x, y, angle, ref, value, footprint, mirror=None):
         font = Font(height=1.27, width=1.27)
-        if entry.startswith("Q_") or entry.startswith("Conn_"):
+        if mirror == "y":
+            ref_pos = Position(x - 3.81, y - 2.54, 0)
+            val_pos = Position(x - 3.81, y + 2.54, 0)
+            justify = Justify(horizontally="right")
+        elif entry.startswith("Q_") or entry.startswith("Conn_"):
             ref_pos = Position(x + 3.81, y - 2.54, 0)
             val_pos = Position(x + 3.81, y + 2.54, 0)
             justify = Justify(horizontally="left")

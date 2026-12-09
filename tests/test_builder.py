@@ -66,6 +66,12 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(pins["1"], (96.19, 100.0))
         self.assertEqual(pins["2"], (103.81, 100.0))
 
+    def test_mirror_y_flips_x(self):
+        lib = FakeLib([Pin("1", -5.08, 0), Pin("2", -5.08, -2.54)])
+        pins = SchematicBuilder._pin_positions(lib, 100.0, 100.0, 0, mirror="y")
+        self.assertEqual(pins["1"], (105.08, 100.0))
+        self.assertEqual(pins["2"], (105.08, 102.54))
+
     def test_three_point_wire_splits(self):
         b = SchematicBuilder(project="T")
         b.wire([(0, 0), (10.16, 0), (10.16, 10.16)])

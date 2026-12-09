@@ -94,6 +94,9 @@ b.junction(x, y)
 b.text("note", 12.7, 180.0, size=1.27) # left-justified
 b.frame(x0, y0, x1, y1)                # per-channel box
 
+# Optional horizontal flip (pins exit right, pin 1 stays at the top):
+sym, pins = b.add_symbol(..., mirror="y")
+
 b.write_bundle("/tmp/out")             # .kicad_sch + .kicad_pro + lib tables
 ```
 
